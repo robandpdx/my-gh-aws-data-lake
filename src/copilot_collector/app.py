@@ -239,6 +239,12 @@ def _billing_record(task, response, item, collected_at):
         "net_amount": item.get("netAmount"),
         "cost_center_id": cost_center.get("id"),
         "cost_center_name": cost_center.get("name"),
+        "token_input": item.get("tokenInput"),
+        "token_output": item.get("tokenOutput"),
+        "token_image_input": item.get("tokenImageInput"),
+        "token_image_output": item.get("tokenImageOutput"),
+        "token_cache_read": item.get("tokenCacheRead"),
+        "token_cache_write": item.get("tokenCacheWrite"),
         "raw_payload": json.dumps(item, separators=(",", ":"), sort_keys=True),
     }
 
