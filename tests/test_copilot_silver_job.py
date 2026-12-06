@@ -31,6 +31,10 @@ class CopilotSilverJobTests(unittest.TestCase):
         )
         self.assertEqual(billing_columns["net_amount"], "decimal(38,12)")
         self.assertEqual(billing_columns["report_day"], "date")
+        self.assertEqual(billing_columns["token_cache_write"], "bigint")
+        user_columns = dict(job.TABLE_DEFINITIONS["user_usage_daily"]["columns"])
+        self.assertEqual(user_columns["pull_requests_merged_reviewed_by_copilot"], "bigint")
+        self.assertNotIn("median_minutes_to_merge", user_columns)
         self.assertEqual(
             job.TABLE_DEFINITIONS["user_usage_daily"]["key"], "user_usage_key"
         )

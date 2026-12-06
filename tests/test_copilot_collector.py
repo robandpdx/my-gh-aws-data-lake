@@ -90,6 +90,12 @@ class CopilotCollectorTests(unittest.TestCase):
                     "discountAmount": 0.04,
                     "netQuantity": 1,
                     "netAmount": 0.04,
+                    "tokenInput": 10,
+                    "tokenOutput": 5,
+                    "tokenImageInput": 1,
+                    "tokenImageOutput": 2,
+                    "tokenCacheRead": 3,
+                    "tokenCacheWrite": 4,
                 }
             ],
         }
@@ -117,6 +123,12 @@ class CopilotCollectorTests(unittest.TestCase):
         record = json.loads(self.s3.objects[bronze_key])
         self.assertEqual(record["organization_login"], "example-org")
         self.assertEqual(record["net_amount"], 0.04)
+        self.assertEqual(
+            [record[k] for k in (
+                "token_input", "token_output", "token_image_input",
+                "token_image_output", "token_cache_read", "token_cache_write")],
+            [10, 5, 1, 2, 3, 4],
+        )
         self.assertIn("raw_payload", record)
         metric_dimensions = app._clients["cloudwatch"].requests[0]["MetricData"][0][
             "Dimensions"
