@@ -7,6 +7,25 @@ available; upstream announcement dates are not stack deployment dates.
 
 ## Unreleased
 
+### Copilot app version in per-user usage
+
+- `user_usage_daily` gains nullable `last_known_copilot_app_version` (string) and
+  `last_known_copilot_app_version_sampled_at` (timestamp), from
+  `totals_by_copilot_app.last_known_app_version` in per-user reports. Bronze/raw
+  payloads already retained the field; no collector change. Aggregate reports do
+  not include it; GitHub sends null/omits it when no version was seen and does
+  not backfill.
+- Source: [Copilot app versions in the usage metrics API](https://github.blog/changelog/2026-12-17-copilot-app-versions-now-available-in-the-usage-metrics-api-ga/)
+  (GitHub announcement: December 17, 2026). See the
+  [usage metrics documentation](https://docs.github.com/copilot/reference/copilot-usage-metrics/copilot-usage-metrics).
+- Upgrade: redeploy to republish the silver job; it adds the columns on startup.
+  Replay existing user bronze dates with bookmarks disabled to populate older
+  rows (only dates where GitHub supplied the field). No new permissions.
+- Compatibility note: GitHub corrected double-counted VS Code agent activity
+  (`agent_edit` vs `chat_panel_agent_mode`) starting with reports for
+  December 11, 2026; earlier days are not corrected, so trends spanning that date
+  mix counting methods. Source: [Corrected VS Code agent counts](https://github.blog/changelog/2026-12-17-corrected-vs-code-agent-counts-in-copilot-usage-metrics/).
+
 ### GHE.com audit-log streaming with OIDC
 
 - Add the optional `GitHubEnterpriseCloudSubdomain` deployment parameter for
