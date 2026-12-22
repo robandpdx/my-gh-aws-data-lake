@@ -586,6 +586,8 @@ The same tables expose `totals_by_skill_json`, `totals_by_custom_agent_json`,
 The user table also types `distinct_skill_use_count`,
 `distinct_custom_agent_use_count`, `distinct_mcp_use_count`,
 `distinct_slash_cmd_use_count`, and `distinct_plugin_use_count` as `bigint`.
+The user table also types the last known Copilot CLI and Copilot app versions
+with their sampled timestamps.
 Zero counts are preserved; absent/null counters are not replaced with zeros.
 
 Dedicated VS Code Agents-window metrics are separate from editor-window agent

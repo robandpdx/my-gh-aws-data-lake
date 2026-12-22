@@ -268,6 +268,27 @@ class CopilotSilverJobTests(unittest.TestCase):
         ):
             functions.get_json_object.assert_any_call("raw_payload", path)
 
+    def test_extracts_last_known_copilot_app_version_for_users(self):
+        prepared = Mock()
+        prepared.where.return_value.columns = []
+        functions = Mock()
+        functions.length.return_value = 1
+        job._user_frame(prepared, functions)
+        for path in (
+            "$.totals_by_copilot_app.last_known_app_version.app_version",
+            "$.totals_by_copilot_app.last_known_app_version.sampled_at",
+        ):
+            functions.get_json_object.assert_any_call("raw_payload", path)
+        columns = dict(job.TABLE_DEFINITIONS["user_usage_daily"]["columns"])
+        self.assertEqual(columns["last_known_copilot_app_version"], "string")
+        self.assertEqual(
+            columns["last_known_copilot_app_version_sampled_at"], "timestamp"
+        )
+        self.assertNotIn(
+            "last_known_copilot_app_version",
+            dict(job.TABLE_DEFINITIONS["enterprise_usage_daily"]["columns"]),
+        )
+
     def test_extracts_telemetry_health_and_dedicated_agents_window_activity(self):
         prepared = Mock()
         prepared.where.return_value.columns = []

@@ -209,6 +209,8 @@ TABLE_DEFINITIONS = {
         + (
             ("last_known_cli_version", "string"),
             ("last_known_cli_version_sampled_at", "timestamp"),
+            ("last_known_copilot_app_version", "string"),
+            ("last_known_copilot_app_version_sampled_at", "timestamp"),
         )
         + BREAKDOWN_COLUMNS
         + LINEAGE_COLUMNS,
@@ -870,6 +872,12 @@ def _user_frame(prepared, functions):
         _json_timestamp(
             "$.totals_by_cli.last_known_cli_version.sampled_at", functions
         ).alias("last_known_cli_version_sampled_at"),
+        _json_string(
+            "$.totals_by_copilot_app.last_known_app_version.app_version", functions
+        ).alias("last_known_copilot_app_version"),
+        _json_timestamp(
+            "$.totals_by_copilot_app.last_known_app_version.sampled_at", functions
+        ).alias("last_known_copilot_app_version_sampled_at"),
         *_breakdown_expressions(functions),
         *_lineage_expressions(functions),
     )
