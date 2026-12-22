@@ -65,6 +65,21 @@ PULL_REQUEST_COLUMNS = (
     ("copilot_suggestions_by_comment_type_json", "string"),
 )
 
+USER_PULL_REQUEST_COLUMNS = tuple(
+    column
+    for column in PULL_REQUEST_COLUMNS
+    if column[0]
+    in {
+        "pull_requests_created",
+        "pull_requests_reviewed",
+        "pull_requests_merged",
+        "pull_requests_created_by_copilot",
+        "pull_requests_reviewed_by_copilot",
+        "pull_requests_merged_created_by_copilot",
+        "pull_requests_merged_reviewed_by_copilot",
+    }
+)
+
 BREAKDOWN_COLUMNS = (
     ("totals_by_client_json", "string"),
     ("totals_by_skill_json", "string"),
@@ -111,6 +126,12 @@ TABLE_DEFINITIONS = {
             ("net_amount", "decimal(38,12)"),
             ("cost_center_id", "string"),
             ("cost_center_name", "string"),
+            ("token_input", "bigint"),
+            ("token_output", "bigint"),
+            ("token_image_input", "bigint"),
+            ("token_image_output", "bigint"),
+            ("token_cache_read", "bigint"),
+            ("token_cache_write", "bigint"),
         )
         + LINEAGE_COLUMNS,
     },
@@ -184,6 +205,7 @@ TABLE_DEFINITIONS = {
             ("ai_adoption_phase_version", "string"),
         )
         + SURFACE_COLUMNS
+        + USER_PULL_REQUEST_COLUMNS
         + (
             ("last_known_cli_version", "string"),
             ("last_known_cli_version_sampled_at", "timestamp"),
@@ -607,8 +629,8 @@ def _surface_expressions(functions):
     ]
 
 
-def _pull_request_expressions(functions):
-    paths = {
+def _pull_request_paths():
+    return {
         "pull_requests_created": "$.pull_requests.total_created",
         "pull_requests_reviewed": "$.pull_requests.total_reviewed",
         "pull_requests_merged": "$.pull_requests.total_merged",
@@ -624,6 +646,10 @@ def _pull_request_expressions(functions):
         "copilot_suggestions": "$.pull_requests.total_copilot_suggestions",
         "copilot_applied_suggestions": "$.pull_requests.total_copilot_applied_suggestions",
     }
+
+
+def _pull_request_expressions(functions):
+    paths = _pull_request_paths()
     double_columns = {
         "median_minutes_to_merge",
         "median_minutes_to_merge_copilot_authored",
@@ -721,6 +747,19 @@ def _billing_frame(prepared, functions):
         _optional_column(selected, "cost_center_name", "string", functions).alias(
             "cost_center_name"
         ),
+        *[
+            _optional_column(selected, column_name, "long", functions).alias(
+                column_name
+            )
+            for column_name in (
+                "token_input",
+                "token_output",
+                "token_image_input",
+                "token_image_output",
+                "token_cache_read",
+                "token_cache_write",
+            )
+        ],
         *_lineage_expressions(functions),
     )
 
@@ -820,6 +859,11 @@ def _user_frame(prepared, functions):
             "ai_adoption_phase_version"
         ),
         *_surface_expressions(functions),
+        *[
+            _json_long(path, functions).alias(column_name)
+            for column_name, path in _pull_request_paths().items()
+            if column_name in dict(USER_PULL_REQUEST_COLUMNS)
+        ],
         _json_string(
             "$.totals_by_cli.last_known_cli_version.cli_version", functions
         ).alias("last_known_cli_version"),

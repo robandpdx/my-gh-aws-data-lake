@@ -563,12 +563,16 @@ there are no Hive partition columns to repair:
 - `billing_usage_daily`: one row per billing report, day, scope, product, SKU,
   model, unit type, and cost center.
 - `enterprise_usage_daily`: one enterprise aggregate per day.
-- `user_usage_daily`: one user per day, including adoption phase and activity.
+- `user_usage_daily`: one user per day, including adoption phase, activity, and
+  pull-request counters.
 - `repository_usage_daily`: one active repository per day with pull-request
   metrics.
 - `user_team_memberships_daily`: one user-team membership per day. GitHub omits
   teams with fewer than five seated Copilot users, so this table can be empty.
 - `quarantined_records`: validation failures with source lineage.
+
+AI credit billing rows also carry per-model token counts (input, output, image,
+cache read/write) when GitHub returns them.
 
 Nested dimensional breakdowns remain JSON in silver because GitHub evolves
 those arrays independently. Stable top-level counters, identities, billing

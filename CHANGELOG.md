@@ -7,6 +7,24 @@ available; upstream announcement dates are not stack deployment dates.
 
 ## Unreleased
 
+### Copilot AI usage token counts and user pull-request metrics
+
+- Bronze billing envelopes gain nullable `token_input`, `token_output`,
+  `token_image_input`, `token_image_output`, `token_cache_read`, and
+  `token_cache_write` (from `tokenInput` etc.); `billing_usage_daily` gains the
+  same bigint columns. `user_usage_daily` gains the user-level pull-request
+  counters `pull_requests_created`, `_reviewed`, `_merged` and their
+  `_by_copilot` / `_merged_*_by_copilot` variants. Older payloads yield nulls;
+  raw payloads are unchanged. Existing silver tables gain columns via the
+  job's `ADD COLUMNS`.
+- Sources: [Per-model token breakdown in the AI usage REST API](https://github.blog/changelog/2026-12-02-per-model-token-breakdown-in-the-ai-usage-rest-api/)
+  (December 2, 2026); [Copilot usage metrics API adds user pull request activity](https://github.blog/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/)
+  (December 4, 2026).
+- Upgrade: redeploy and rerun the silver job; no new permissions. To populate
+  history, replay/backfill the desired billing days and user reports. The Glue
+  `billing_usage` bronze table does not yet expose the token columns (read
+  `raw_payload` or silver meanwhile).
+
 ### GHE.com audit-log streaming with OIDC
 
 - Add the optional `GitHubEnterpriseCloudSubdomain` deployment parameter for
