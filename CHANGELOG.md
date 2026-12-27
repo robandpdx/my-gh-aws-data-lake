@@ -42,7 +42,9 @@ available; upstream announcement dates are not stack deployment dates.
   `security_alerts` (`alert_kind = 'secret_scanning_public_monitoring'`), which
   gains nullable `validity`. The webhook alert omits `state` and `resolution`;
   use `action`. Deliveries without `alert.number` are quarantined.
-- Source: [Public monitoring adds alerts for generic patterns](https://blog.github.com/changelog/2026-12-22-public-monitoring-adds-alerts-for-generic-patterns/)
+- Sources: [Public monitoring triage, validity, API and webhooks](https://github.blog/changelog/2026-10-23-public-monitoring-adds-triage-validity-api-and-webhooks)
+  (GitHub announcement: October 23, 2026) introduced the event;
+  [Public monitoring adds alerts for generic patterns](https://blog.github.com/changelog/2026-12-22-public-monitoring-adds-alerts-for-generic-patterns/)
   (GitHub announcement: December 22, 2026), which can raise alert volume. See the
   [event documentation](https://docs.github.com/en/enterprise-cloud@latest/webhooks/webhook-events-and-payloads#secret_scanning_public_monitoring_alert).
 - Upgrade: redeploy. To receive the event, subscribe an enterprise webhook
