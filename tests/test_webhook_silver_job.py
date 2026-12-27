@@ -74,6 +74,7 @@ class WebhookSilverJobTests(unittest.TestCase):
                 "pull_requests",
                 "issues",
                 "security_alerts",
+                "code_scanning_analyses",
                 "organization_activity",
             },
         )
@@ -135,6 +136,52 @@ class WebhookSilverJobTests(unittest.TestCase):
         functions.get_json_object.assert_any_call(
             "raw_payload", "$.alert.dependency.version_requirement"
         )
+
+    def test_promotes_code_scanning_analysis_deliveries(self):
+        self.assertEqual(
+            job.event_family("code_scanning_analysis"), "code_scanning_analyses"
+        )
+        functions = MagicMock()
+        functions.length.return_value = 1
+
+        job._family_frame(Mock(), "code_scanning_analyses", functions)
+
+        for path in (
+            "$.code_scanning_analysis.sarif_id",
+            "$.code_scanning_analysis.conclusion",
+            "$.code_scanning_analysis.tools",
+            "$.code_scanning_analysis.workflow_run.id",
+            "$.code_scanning_analysis.failure.errors",
+        ):
+            functions.get_json_object.assert_any_call("raw_payload", path)
+
+    def test_promotes_public_monitoring_alerts_without_reusing_creation_time(self):
+        event_type = "secret_scanning_public_monitoring_alert"
+        self.assertEqual(job.event_family(event_type), "security_alerts")
+        self.assertIn(event_type, job.FAMILY_EVENT_TYPES["security_alerts"])
+        self.assertEqual(
+            job.event_timestamp_paths(event_type), job.DEFAULT_TIMESTAMP_PATHS
+        )
+        functions = MagicMock()
+        functions.length.return_value = 1
+
+        job._family_frame(Mock(), "security_alerts", functions)
+
+        functions.get_json_object.assert_any_call("raw_payload", "$.alert.validity")
+
+    def test_promotes_issue_status_from_change_and_issue_objects(self):
+        columns = dict(job.TABLE_DEFINITIONS["issues"]["columns"])
+        self.assertEqual(columns["issue_status_id"], "bigint")
+        functions = MagicMock()
+        functions.length.return_value = 1
+
+        job._family_frame(Mock(), "issues", functions)
+
+        for field in ("id", "name", "category"):
+            for prefix in ("$.status", "$.issue.status"):
+                functions.get_json_object.assert_any_call(
+                    "raw_payload", f"{prefix}.{field}"
+                )
 
     def test_upgrades_existing_webhook_tables_once_and_preserves_unknown_columns(self):
         spark = Mock()

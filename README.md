@@ -53,7 +53,8 @@ The pipeline leverages a completely serverless architecture to process high-thro
     concurrent run.
   * Creates Apache Iceberg v2 `events`, `actions_workflow_runs`,
     `actions_workflow_jobs`, `push_events`, `pull_requests`, `issues`,
-    `security_alerts`, and `organization_activity` tables in
+    `security_alerts`, `code_scanning_analyses`, and `organization_activity`
+    tables in
     `github_webhooks_silver_<environment>`.
   * Reads the bronze S3 prefix directly because Firehose does not register
     Glue partitions, then uses `delivery_id` Iceberg merges for replay-safe
@@ -61,6 +62,8 @@ The pipeline leverages a completely serverless architecture to process high-thro
   * Exposes issue relationships and field changes in `issues`, and Dependabot
     dependency version requirements in `security_alerts`. Sparse withdrawn-alert
     payloads and cross-repository relationships retain nullable fields.
+  * Records SARIF processing results in `code_scanning_analyses`, issue
+    statuses in `issues`, and public monitoring alerts in `security_alerts`.
   * Quarantines malformed deliveries and conflicting payload hashes in the
     `quarantined_events` Iceberg table under `quarantine/webhooks/`.
   * Publishes per-run row counts to `GitHubDataLake/WebhookSilver`, sends failed
@@ -219,11 +222,13 @@ a GitHub App installed in those organizations:
    enable **Issues**, **Issue comments**, **Pull requests**, **Pull request
    reviews**, and **Pull request review comments**. Enable the code scanning,
    Dependabot, and secret scanning alert events when collecting security data.
-   Also subscribe to `issue_relates_to` for issue relationship activity.
+   Also subscribe to `issue_relates_to` for issue relationship activity and
+   `code_scanning_analysis` for SARIF processing results.
 7. Click **Add webhook** to activate real-time stream ingestion.
 
 Use an enterprise global webhook separately when collecting enterprise-wide
-`workflow_job`, `workflow_run`, repository, and organization activity.
+`workflow_job`, `workflow_run`, repository, and organization activity, and
+`secret_scanning_public_monitoring_alert` if public monitoring is enabled.
 
 #### Automate organization webhook installation
 
@@ -240,6 +245,7 @@ installer's JSON-array format. It subscribes only to:
 - `issues`, `issue_comment`, `issue_relates_to`
 - `pull_request`, `pull_request_review`, `pull_request_review_comment`
 - `code_scanning_alert`, `dependabot_alert`, `secret_scanning_alert`
+- `code_scanning_analysis`
 
 The webhook is active, uses JSON payloads, and verifies TLS certificates.
 `config.url` is the placeholder `__WEBHOOK_URL__`: replace it with this stack's

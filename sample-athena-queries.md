@@ -604,6 +604,27 @@ alert was removed. Its sparse payload may have no state or dependency version.
 The version requirement is a manifest constraint or submitted resolved version,
 not necessarily the installed version or the advisory's vulnerable range.
 
+### Failed SARIF uploads
+
+```sql
+SELECT received_at, repository_full_name, ref, commit_sha, sarif_id,
+       tools_json, errors_json
+FROM github_webhooks_silver_dev.code_scanning_analyses
+WHERE conclusion = 'failure'
+  AND received_at >= current_timestamp - INTERVAL '30' DAY
+ORDER BY received_at DESC;
+```
+
+### Issue status changes
+
+```sql
+SELECT event_at, repository_full_name, issue_number,
+       issue_status_name, issue_status_category
+FROM github_webhooks_silver_dev.issues
+WHERE action = 'status_changed'
+ORDER BY event_at DESC;
+```
+
 ### Issue relationships and field changes
 
 ```sql

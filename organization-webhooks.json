@@ -11,6 +11,7 @@
          "code_scanning_alert",
          "dependabot_alert",
          "secret_scanning_alert",
+         "code_scanning_analysis",
          "issue_relates_to"
       ],
       "config": {

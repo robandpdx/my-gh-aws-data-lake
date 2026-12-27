@@ -31,6 +31,8 @@ EVENT_FAMILY_BY_TYPE = {
     "code_scanning_alert": "security_alerts",
     "dependabot_alert": "security_alerts",
     "secret_scanning_alert": "security_alerts",
+    "secret_scanning_public_monitoring_alert": "security_alerts",
+    "code_scanning_analysis": "code_scanning_analyses",
     "member": "organization_activity",
     "membership": "organization_activity",
     "organization": "organization_activity",
@@ -128,7 +130,9 @@ FAMILY_EVENT_TYPES = {
         "code_scanning_alert",
         "dependabot_alert",
         "secret_scanning_alert",
+        "secret_scanning_public_monitoring_alert",
     ),
+    "code_scanning_analyses": ("code_scanning_analysis",),
     "organization_activity": (
         "member",
         "membership",
@@ -303,6 +307,9 @@ TABLE_DEFINITIONS = {
             ("issue_type_id", "bigint"),
             ("issue_type_name", "string"),
             ("related_issue_id", "bigint"),
+            ("issue_status_id", "bigint"),
+            ("issue_status_name", "string"),
+            ("issue_status_category", "string"),
             ("issue_field_json", "string"),
             ("issue_field_value_json", "string"),
             ("changes_json", "string"),
@@ -330,6 +337,23 @@ TABLE_DEFINITIONS = {
             ("resolved_at", "timestamp"),
             ("dismissed_at", "timestamp"),
             ("fixed_at", "timestamp"),
+            ("validity", "string"),
+        ),
+        "partition_column": "received_at",
+    },
+    "code_scanning_analyses": {
+        "columns": FAMILY_COMMON_COLUMNS
+        + (
+            ("sarif_id", "string"),
+            ("conclusion", "string"),
+            ("ref", "string"),
+            ("commit_sha", "string"),
+            ("tools_json", "string"),
+            ("workflow_run_id", "bigint"),
+            ("workflow_run_attempt", "int"),
+            ("workflow_id", "bigint"),
+            ("analyses_url", "string"),
+            ("errors_json", "string"),
         ),
         "partition_column": "received_at",
     },
@@ -668,8 +692,13 @@ def _family_domain_key(functions):
                 "code_scanning_alert",
                 "dependabot_alert",
                 "secret_scanning_alert",
+                "secret_scanning_public_monitoring_alert",
             ),
             _json_string("$.alert.number", functions),
+        )
+        .when(
+            event_type == "code_scanning_analysis",
+            _json_string("$.code_scanning_analysis.sarif_id", functions),
         )
         .when(
             event_type.isin(*FAMILY_EVENT_TYPES["organization_activity"]),
@@ -1062,6 +1091,18 @@ def _family_frame(events, table_name, functions):
             ),
             functions.get_json_object("raw_payload", "$.changes").alias("changes_json"),
             _json_long("$.issue.comments", functions).alias("comments"),
+            functions.coalesce(
+                _json_long("$.status.id", functions),
+                _json_long("$.issue.status.id", functions),
+            ).alias("issue_status_id"),
+            functions.coalesce(
+                _json_string("$.status.name", functions),
+                _json_string("$.issue.status.name", functions),
+            ).alias("issue_status_name"),
+            functions.coalesce(
+                _json_string("$.status.category", functions),
+                _json_string("$.issue.status.category", functions),
+            ).alias("issue_status_category"),
             _json_timestamp("$.issue.created_at", functions).alias("created_at"),
             _json_timestamp("$.issue.updated_at", functions).alias("updated_at"),
             _json_timestamp("$.issue.closed_at", functions).alias("closed_at"),
@@ -1098,6 +1139,31 @@ def _family_frame(events, table_name, functions):
             _json_timestamp("$.alert.resolved_at", functions).alias("resolved_at"),
             _json_timestamp("$.alert.dismissed_at", functions).alias("dismissed_at"),
             _json_timestamp("$.alert.fixed_at", functions).alias("fixed_at"),
+            _json_string("$.alert.validity", functions).alias("validity"),
+        ]
+    elif table_name == "code_scanning_analyses":
+        analysis = "$.code_scanning_analysis"
+        domain_columns = [
+            _json_string(f"{analysis}.sarif_id", functions).alias("sarif_id"),
+            _json_string(f"{analysis}.conclusion", functions).alias("conclusion"),
+            _json_string(f"{analysis}.ref", functions).alias("ref"),
+            _json_string(f"{analysis}.commit_sha", functions).alias("commit_sha"),
+            functions.get_json_object("raw_payload", f"{analysis}.tools").alias(
+                "tools_json"
+            ),
+            _json_long(f"{analysis}.workflow_run.id", functions).alias(
+                "workflow_run_id"
+            ),
+            _json_int(f"{analysis}.workflow_run.run_attempt", functions).alias(
+                "workflow_run_attempt"
+            ),
+            _json_long(f"{analysis}.workflow_run.workflow_id", functions).alias(
+                "workflow_id"
+            ),
+            _json_string(f"{analysis}.analyses_url", functions).alias("analyses_url"),
+            functions.get_json_object(
+                "raw_payload", f"{analysis}.failure.errors"
+            ).alias("errors_json"),
         ]
     elif table_name == "organization_activity":
         event_type = functions.col("event_type")
@@ -1301,6 +1367,7 @@ def run(argv=None):
             "PullRequestRows": family_counts["pull_requests"],
             "IssueRows": family_counts["issues"],
             "SecurityAlertRows": family_counts["security_alerts"],
+            "CodeScanningAnalysisRows": family_counts["code_scanning_analyses"],
             "OrganizationActivityRows": family_counts["organization_activity"],
         }
     )

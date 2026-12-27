@@ -154,6 +154,7 @@ s3://github-data-lake-dev-953721827634/
 │   │   ├── pull_requests/
 │   │   ├── issues/
 │   │   ├── security_alerts/
+│   │   ├── code_scanning_analyses/
 │   │   └── organization_activity/
 │   └── copilot/
 │       ├── billing_usage_daily/
@@ -319,6 +320,7 @@ Create a family table only when its fields have a durable analytical use case. G
 | `pull_requests` | one PR delivery state | PR ID/number, draft, merged, author, base/head refs, additions/deletions, created/closed/merged times |
 | `issues` | one issue delivery state | issue ID/number, state, state reason, type, author, assignees, labels, created/closed times |
 | `security_alerts` | one alert delivery state | alert kind, alert number, state, severity, resolution, timestamps |
+| `code_scanning_analyses` | one SARIF processing delivery | SARIF ID, conclusion, ref, commit, tools, workflow run, errors |
 | `organization_activity` | one organization/admin delivery | member/team/repository subject IDs, role, visibility, policy-change attributes |
 
 Keep unusual or low-volume event types in `silver.events` and query their `raw_payload` until a clear analytical contract exists. This prevents a large, mostly empty catalog.
