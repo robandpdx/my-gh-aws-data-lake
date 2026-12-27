@@ -7,6 +7,60 @@ available; upstream announcement dates are not stack deployment dates.
 
 ## Unreleased
 
+### Code scanning SARIF processing results
+
+- New `code_scanning_analyses` silver table (one row per delivery) for the
+  public-preview `code_scanning_analysis` webhook: `sarif_id`, `conclusion`,
+  `ref`, `commit_sha`, `tools_json`, `workflow_run_id`, `workflow_run_attempt`,
+  `workflow_id`, `analyses_url`, and `errors_json`. The payload has no event
+  timestamp, so `event_at` is the receipt time. New metric
+  `CodeScanningAnalysisRows`. `organization-webhooks.json` now lists ten events.
+- Source: [Code scanning webhook for completed SARIF uploads](https://blog.github.com/changelog/2026-12-21-new-webhook-event-for-sarif-processing-completion/)
+  (GitHub announcement: December 21, 2026). See the
+  [event documentation](https://docs.github.com/en/webhooks/webhook-events-and-payloads#code_scanning_analysis).
+- Upgrade: redeploy, then rerun github-org-app-installer (or add the event to
+  each organization webhook). Enterprise global webhooks cannot emit it. GitHub
+  Apps need **Code scanning alerts: Read**. Earlier uploads were not delivered
+  and cannot be replayed. Deliveries already received are retained and can be
+  promoted with a bounded silver backfill.
+
+### Issue statuses
+
+- `issues` gains nullable `issue_status_id`, `issue_status_name`, and
+  `issue_status_category` from `status` (`status_changed` action) or
+  `issue.status`. Statuses are in public preview; categories may be added.
+- Source: [Issue timeline preview on by default and draft issue status](https://blog.github.com/changelog/2026-12-21-issue-timeline-preview-on-by-default-and-draft-issue-status/)
+  (GitHub announcement: December 21, 2026). See the
+  [issues event documentation](https://docs.github.com/en/webhooks/webhook-events-and-payloads#issues).
+- Upgrade: redeploy; the silver job adds the columns. Run a bounded silver
+  backfill to populate older rows from retained bronze. No new subscription or
+  permission.
+
+### Public monitoring alerts in silver
+
+- `secret_scanning_public_monitoring_alert` deliveries now populate
+  `security_alerts` (`alert_kind = 'secret_scanning_public_monitoring'`), which
+  gains nullable `validity`. The webhook alert omits `state` and `resolution`;
+  use `action`. Deliveries without `alert.number` are quarantined.
+- Sources: [Public monitoring triage, validity, API and webhooks](https://github.blog/changelog/2026-10-23-public-monitoring-adds-triage-validity-api-and-webhooks)
+  (GitHub announcement: October 23, 2026) introduced the event;
+  [Public monitoring adds alerts for generic patterns](https://blog.github.com/changelog/2026-12-22-public-monitoring-adds-alerts-for-generic-patterns/)
+  (GitHub announcement: December 22, 2026), which can raise alert volume. See the
+  [event documentation](https://docs.github.com/en/enterprise-cloud@latest/webhooks/webhook-events-and-payloads#secret_scanning_public_monitoring_alert).
+- Upgrade: redeploy. To receive the event, subscribe an enterprise webhook
+  (GitHub Enterprise Cloud with public monitoring enabled; organization webhooks
+  cannot emit it). Run a bounded silver backfill for retained deliveries.
+
+### AI usage token columns in the Glue bronze table
+
+- The Glue `billing_usage` bronze table now exposes bigint `token_input`,
+  `token_output`, `token_image_input`, `token_image_output`, `token_cache_read`,
+  and `token_cache_write`, which the collector already writes.
+- Source: [Per-model token breakdown in the AI usage REST API](https://github.blog/changelog/2026-12-02-per-model-token-breakdown-in-the-ai-usage-rest-api/)
+  (GitHub announcement: December 2, 2026).
+- Upgrade: redeploy. Existing objects that contain the fields are readable
+  without rewriting; no new permissions.
+
 ### Copilot app version in per-user usage
 
 - `user_usage_daily` gains nullable `last_known_copilot_app_version` (string) and
@@ -40,9 +94,7 @@ available; upstream announcement dates are not stack deployment dates.
   (December 2, 2026); [Copilot usage metrics API adds user pull request activity](https://github.blog/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/)
   (December 4, 2026).
 - Upgrade: redeploy and rerun the silver job; no new permissions. To populate
-  history, replay/backfill the desired billing days and user reports. The Glue
-  `billing_usage` bronze table does not yet expose the token columns (read
-  `raw_payload` or silver meanwhile).
+  history, replay/backfill the desired billing days and user reports.
 
 ### GHE.com audit-log streaming with OIDC
 

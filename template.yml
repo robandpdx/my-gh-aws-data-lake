@@ -2100,6 +2100,18 @@ Resources:
               Type: string
             - Name: cost_center_name
               Type: string
+            - Name: token_input
+              Type: bigint
+            - Name: token_output
+              Type: bigint
+            - Name: token_image_input
+              Type: bigint
+            - Name: token_image_output
+              Type: bigint
+            - Name: token_cache_read
+              Type: bigint
+            - Name: token_cache_write
+              Type: bigint
             - Name: raw_payload
               Type: string
         PartitionKeys:

@@ -158,6 +158,9 @@ class SchedulerTemplateTests(unittest.TestCase):
         self.assertIn('Name: !Sub "github_copilot_bronze_${Environment}"', template)
         self.assertIn("Name: billing_usage", template)
         self.assertIn("Name: usage_reports", template)
+        for column in ("input", "output", "image_input", "image_output",
+                       "cache_read", "cache_write"):
+            self.assertIn(f"- Name: token_{column}\n              Type: bigint", template)
         self.assertIn("bronze/copilot/billing/year=${!year}", template)
         self.assertIn("bronze/copilot/usage/year=${!year}", template)
         self.assertIn("projection.year.range: '2024,2040'", template)
